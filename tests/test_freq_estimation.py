@@ -67,6 +67,17 @@ class TestFreqFromFFT:
         signal = [-1, 0, +1, 0, -1, 0, +1, 0]
         assert freq_from_fft(signal, 8) == pytest.approx(2)
 
+    def test_dc_peak(self):
+        assert freq_from_fft(np.ones(64), 32000) == 0
+
+    def test_nyquist_peak(self):
+        signal = np.tile([1.0, -1.0], 32)
+        assert freq_from_fft(signal, 32000) == 16000
+
+    @pytest.mark.filterwarnings('error::RuntimeWarning')
+    def test_silence_has_no_peak(self):
+        assert np.isnan(freq_from_fft(np.zeros(64), 32000))
+
     @pytest.mark.parametrize("fs", (48000, 44100))  # Hz
     @pytest.mark.parametrize("f", (1000, 1234.56789, 3000))  # Hz
     def test_sine(self, fs, f):

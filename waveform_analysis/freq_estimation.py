@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-from numpy import argmax, asarray, copy, diff, log, mean
+from numpy import argmax, asarray, copy, diff, isfinite, log, mean
 from numpy.fft import rfft
 from scipy.signal import correlate, decimate
 from scipy.signal.windows import kaiser
@@ -60,14 +60,16 @@ def freq_from_fft(signal, fs):
 
     # Compute Fourier transform of windowed signal
     windowed = signal * kaiser(N, 100)
-    f = rfft(windowed)
+    magnitude = abs(rfft(windowed))
 
-    # Find the peak and interpolate to get a more accurate peak
-    i_peak = argmax(abs(f))  # Just use this value for less-accurate result
-    i_interp = parabolic(log(abs(f)), i_peak)[0]
+    i_peak = argmax(magnitude)
+    if magnitude[i_peak] == 0 or not isfinite(magnitude[i_peak]):
+        return float('nan')
+    if 0 < i_peak < len(magnitude) - 1:
+        i_peak = parabolic(log(magnitude), i_peak)[0]
 
-    # Convert to equivalent frequency
-    return fs * i_interp / N  # Hz
+    # An endpoint does not have two neighbours for interpolation.
+    return fs * i_peak / N  # Hz
 
 
 def freq_from_autocorr(signal, fs):
